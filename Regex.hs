@@ -156,3 +156,23 @@ repeatRange n upper r = cat (times n) rest
     optionals k
       | k <= 0    = Eps
       | otherwise = opt (cat r (optionals (k - 1)))
+
+data Pattern = Pattern
+  { anchoredStart :: Bool
+  , anchoredEnd   :: Bool
+  , body          :: Regex
+  }
+  deriving (Show)
+
+startState :: Pattern -> Regex
+startState p
+  | anchoredStart p = body p
+  | otherwise       = cat (star (Chr anyChar)) (body p)
+
+search :: Pattern -> String -> Bool
+search p = go (startState p)
+  where
+    go Empty _ = False
+    go r _ | not (anchoredEnd p) && nullable r = True
+    go r []       = nullable r
+    go r (c : cs) = go (deriv c r) cs
